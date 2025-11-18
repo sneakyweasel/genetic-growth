@@ -1,0 +1,555 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hox-voronoi-growth/opcodes.schema.json",
+  "title": "Hox Voronoi Growth Opcodes (v0.1)",
+  "description": "A minimal JSON representation of the opcode instruction set used to drive Voronoi-based embryology-inspired growth.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/Instruction"
+  },
+  "$defs": {
+    "Identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_\\-]*$",
+      "description": "Simple identifier (signal names, clock names, state labels)."
+    },
+    "Condition": {
+      "type": "string",
+      "description": "Mini-language condition string; see README (supports S(name), state/size/age, logical ops)."
+    },
+    "Scope": {
+      "type": "string",
+      "enum": [
+        "GLOBAL",
+        "CELL"
+      ]
+    },
+    "Orient": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "GRAD"
+            },
+            "signal": {
+              "$ref": "#/$defs/Identifier"
+            }
+          },
+          "required": [
+            "type",
+            "signal"
+          ],
+          "description": "Divide along gradient of a signal."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "RANDOM"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "description": "Random division orientation."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "VECTOR"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x",
+            "y"
+          ],
+          "description": "Explicit division axis vector."
+        }
+      ]
+    },
+    "SignalDefine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "GLOBAL"
+        },
+        "op": {
+          "const": "SIGNAL_DEFINE"
+        },
+        "name": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "D": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "name",
+        "D",
+        "decay"
+      ]
+    },
+    "AdhesionDefine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "GLOBAL"
+        },
+        "op": {
+          "const": "ADHESION_DEFINE"
+        },
+        "a": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "b": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "J": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "a",
+        "b",
+        "J"
+      ]
+    },
+    "TensionSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "GLOBAL"
+        },
+        "op": {
+          "const": "TENSION_SET"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "value"
+      ]
+    },
+    "ClockDefine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "GLOBAL"
+        },
+        "op": {
+          "const": "CLOCK_DEFINE"
+        },
+        "name": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "freq": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "couple": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noise": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "name",
+        "freq",
+        "couple"
+      ]
+    },
+    "StepParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "GLOBAL"
+        },
+        "op": {
+          "const": "STEP_PARAMS"
+        },
+        "lloyd_iters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "lloyd_iters",
+        "dt"
+      ]
+    },
+    "Secrete": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "SECRETE"
+        },
+        "signal": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "signal",
+        "rate"
+      ]
+    },
+    "SetState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "SET_STATE"
+        },
+        "state": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "state"
+      ]
+    },
+    "Divide": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "DIVIDE"
+        },
+        "orient": {
+          "$ref": "#/$defs/Orient"
+        },
+        "asym": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "child_tag": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "orient"
+      ]
+    },
+    "Block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "BLOCK"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Instruction"
+          }
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "children"
+      ]
+    },
+    "Die": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "DIE"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op"
+      ]
+    },
+    "SetPCP": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "SET_PCP"
+        },
+        "vx": {
+          "type": "number"
+        },
+        "vy": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "vx",
+        "vy"
+      ]
+    },
+    "CoupleClock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "COUPLE_CLOCK"
+        },
+        "name": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "k": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "name"
+      ]
+    },
+    "FreezeBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "FREEZE_BOUNDARY"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op"
+      ]
+    },
+    "Grow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "GROW"
+        },
+        "rate": {
+          "type": "number"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "rate",
+        "duration"
+      ]
+    },
+    "TagAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "CELL"
+        },
+        "op": {
+          "const": "TAG_ADD"
+        },
+        "tag": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": [
+        "scope",
+        "op",
+        "tag"
+      ]
+    },
+    "Instruction": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SignalDefine"
+        },
+        {
+          "$ref": "#/$defs/AdhesionDefine"
+        },
+        {
+          "$ref": "#/$defs/TensionSet"
+        },
+        {
+          "$ref": "#/$defs/ClockDefine"
+        },
+        {
+          "$ref": "#/$defs/StepParams"
+        },
+        {
+          "$ref": "#/$defs/Secrete"
+        },
+        {
+          "$ref": "#/$defs/SetState"
+        },
+        {
+          "$ref": "#/$defs/Divide"
+        },
+        {
+          "$ref": "#/$defs/Block"
+        },
+        {
+          "$ref": "#/$defs/Die"
+        },
+        {
+          "$ref": "#/$defs/SetPCP"
+        },
+        {
+          "$ref": "#/$defs/CoupleClock"
+        },
+        {
+          "$ref": "#/$defs/FreezeBoundary"
+        },
+        {
+          "$ref": "#/$defs/Grow"
+        },
+        {
+          "$ref": "#/$defs/TagAdd"
+        }
+      ]
+    }
+  },
+  "examples": [
+    [
+      {
+        "scope": "GLOBAL",
+        "op": "SIGNAL_DEFINE",
+        "name": "bmp",
+        "D": 1.5,
+        "decay": 0.02
+      },
+      {
+        "scope": "CELL",
+        "op": "SECRETE",
+        "signal": "bmp",
+        "rate": 0.04,
+        "if": "state==EPI"
+      },
+      {
+        "scope": "CELL",
+        "op": "DIVIDE",
+        "orient": {
+          "type": "GRAD",
+          "signal": "bmp"
+        },
+        "if": "size>1.25"
+      },
+      {
+        "scope": "CELL",
+        "op": "DIE",
+        "if": "S(bmp)<0.05 & age>8"
+      }
+    ]
+  ]
+}
